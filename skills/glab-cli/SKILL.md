@@ -104,8 +104,12 @@ glab mr merge 42 --remove-source-branch --yes
 
 > **Race condition:** a just-created pipeline can lag in GitLab's bookkeeping,
 > so `glab mr merge --yes` may print `No pipeline running on <branch>` and
-> merge immediately without waiting. Before merging, confirm the pipeline is
-> actually registered: `glab ci list -F json --jq '.[0].status'`.
+> merge immediately without waiting. A `pending` MR pipeline
+> (`refs/merge-requests/<id>/head`) triggers this too, and `glab ci list`
+> showing it doesn't help. Before merging, read the MR's own pipeline:
+> `glab mr view <id> -F json --jq '.head_pipeline.status // "none"'`. While it
+> is `none` or `pending`, don't merge yet; wait in a background loop until it
+> is `running` (then `glab mr merge <id> --yes` enables auto-merge) or `success`.
 
 > **Merging while a pipeline runs: enable auto-merge, don't wait for it.**
 > `glab mr merge <id> --yes` on a running pipeline prints
